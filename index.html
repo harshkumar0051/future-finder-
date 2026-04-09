@@ -1,0 +1,1130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Future Finders — Real-Time Chat</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Syne:wght@600;700;800&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg:#0a0b0f; --surface:#111318; --surface2:#181b22; --surface3:#1e2230;
+  --border:rgba(255,255,255,0.07); --border2:rgba(255,255,255,0.13);
+  --accent:#6c63ff; --accent2:#a78bfa; --glow:rgba(108,99,255,0.22);
+  --green:#22c55e; --amber:#f59e0b; --red:#ef4444; --cyan:#06b6d4;
+  --text:#e8eaf0; --text2:#9499aa; --text3:#5a5f70;
+  --sidebar:272px; --users:184px; --top:52px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;overflow:hidden;}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);}
+button,input,select,textarea{font-family:inherit;}
+::-webkit-scrollbar{width:3px;} ::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.1);border-radius:2px;}
+
+/* ── LOADING ── */
+#ld{position:fixed;inset:0;background:var(--bg);z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;transition:opacity .4s;}
+.ld-logo{font-family:'Syne',sans-serif;font-weight:800;font-size:28px;letter-spacing:-1px;color:var(--text);}
+.ld-logo span{color:var(--accent2);}
+.ld-spin{width:30px;height:30px;border:2px solid var(--border2);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;}
+.ld-txt{font-size:12px;color:var(--text3);}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* ── VIEWS ── */
+.view{position:fixed;inset:0;display:none;flex-direction:column;}
+.view.on{display:flex;}
+
+/* ═══ AUTH VIEW ═══ */
+#vAuth{
+  align-items:center;justify-content:center;
+  background:var(--bg);
+  background-image:radial-gradient(ellipse 90% 55% at 50% -5%,rgba(108,99,255,0.22) 0%,transparent 68%);
+}
+.aw{display:flex;border-radius:22px;overflow:hidden;box-shadow:0 0 0 1px var(--border2),0 40px 100px rgba(0,0,0,0.65);width:830px;max-width:96vw;min-height:520px;}
+
+/* left */
+.al{flex:1;padding:44px 40px;background:linear-gradient(160deg,#1a1740 0%,#0d0f1e 100%);display:flex;flex-direction:column;position:relative;overflow:hidden;}
+.al::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 130% 80% at 15% 10%,rgba(108,99,255,0.38) 0%,transparent 60%);pointer-events:none;}
+.al-logo{display:flex;align-items:center;gap:12px;margin-bottom:36px;position:relative;}
+.al-box{width:44px;height:44px;border-radius:13px;background:var(--accent);display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-weight:800;font-size:16px;color:#fff;box-shadow:0 0 28px rgba(108,99,255,0.5);}
+.al-name{font-family:'Syne',sans-serif;font-weight:800;font-size:22px;letter-spacing:-0.5px;}
+.al-name span{color:var(--accent2);}
+.al-head{font-family:'Syne',sans-serif;font-size:26px;font-weight:700;line-height:1.25;margin-bottom:14px;position:relative;}
+.al-sub{font-size:13px;color:rgba(255,255,255,0.55);line-height:1.65;margin-bottom:32px;position:relative;}
+.al-feats{display:flex;flex-direction:column;gap:11px;position:relative;margin-bottom:auto;}
+.al-feat{display:flex;align-items:center;gap:10px;}
+.al-feat-dot{width:28px;height:28px;border-radius:8px;background:rgba(108,99,255,0.2);border:1px solid rgba(108,99,255,0.3);display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;}
+.al-feat-txt{font-size:13px;color:rgba(255,255,255,0.7);}
+.al-dl{margin-top:28px;display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 20px;border-radius:11px;background:rgba(108,99,255,0.14);border:1px solid rgba(108,99,255,0.3);color:var(--accent2);font-size:13px;font-weight:500;cursor:pointer;transition:all .2s;position:relative;}
+.al-dl:hover{background:rgba(108,99,255,0.26);}
+
+/* right */
+.ar{width:380px;flex-shrink:0;background:var(--surface);padding:40px 36px;display:flex;flex-direction:column;}
+.ar-title{font-family:'Syne',sans-serif;font-size:20px;font-weight:700;margin-bottom:4px;}
+.ar-sub{font-size:13px;color:var(--text2);margin-bottom:22px;}
+.a-tabs{display:flex;background:var(--surface2);border-radius:9px;padding:3px;margin-bottom:20px;gap:2px;}
+.a-tab{flex:1;padding:7px 3px;border:none;background:transparent;color:var(--text2);font-size:12px;font-weight:500;cursor:pointer;border-radius:7px;transition:all .2s;}
+.a-tab.on{background:var(--surface3);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,0.35);}
+.a-form{display:none;flex-direction:column;}
+.a-form.on{display:flex;}
+.f{margin-bottom:13px;}
+.f label{display:block;font-size:11px;font-weight:700;color:var(--text2);margin-bottom:5px;letter-spacing:0.4px;text-transform:uppercase;}
+.f input{width:100%;padding:10px 13px;background:var(--surface2);border:1px solid var(--border);border-radius:9px;color:var(--text);font-size:13.5px;outline:none;transition:border-color .2s,box-shadow .2s;}
+.f input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--glow);}
+.f input::placeholder{color:var(--text3);}
+.f-err{font-size:11px;color:var(--red);margin-top:4px;display:none;}
+.g-err{background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.28);border-radius:8px;padding:9px 12px;font-size:12px;color:var(--red);margin-bottom:12px;display:none;}
+.g-ok{background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.28);border-radius:8px;padding:9px 12px;font-size:12px;color:var(--green);margin-bottom:12px;display:none;}
+.a-btn{width:100%;padding:11px;background:var(--accent);border:none;border-radius:9px;color:#fff;font-size:14px;font-weight:600;cursor:pointer;margin-top:4px;transition:all .2s;box-shadow:0 0 22px var(--glow);}
+.a-btn:hover{background:#7c74ff;transform:translateY(-1px);box-shadow:0 6px 28px var(--glow);}
+.a-btn:active{transform:none;}
+.a-btn:disabled{opacity:.6;cursor:not-allowed;transform:none;}
+.a-divider{display:flex;align-items:center;gap:10px;margin:14px 0;}
+.a-divider::before,.a-divider::after{content:'';flex:1;height:1px;background:var(--border);}
+.a-divider span{font-size:11px;color:var(--text3);}
+.a-ghost{width:100%;padding:10px;background:transparent;border:1px solid var(--border2);border-radius:9px;color:var(--text2);font-size:13px;cursor:pointer;transition:all .2s;}
+.a-ghost:hover{background:var(--surface2);color:var(--text);}
+.a-switch{text-align:center;margin-top:12px;font-size:12px;color:var(--text2);}
+.a-switch a{color:var(--accent2);cursor:pointer;}
+.a-switch a:hover{text-decoration:underline;}
+
+/* ═══ TOP BAR ═══ */
+#tb{position:fixed;top:0;left:0;right:0;height:var(--top);z-index:20;background:var(--surface);border-bottom:1px solid var(--border);display:none;align-items:center;padding:0 16px;gap:11px;}
+#tb.on{display:flex;}
+.tb-logo{font-family:'Syne',sans-serif;font-weight:800;font-size:15px;letter-spacing:-0.4px;display:flex;align-items:center;gap:8px;}
+.tb-pulse{width:7px;height:7px;border-radius:50%;background:var(--accent);animation:pls 2s ease-in-out infinite;}
+@keyframes pls{0%,100%{box-shadow:0 0 4px var(--accent);}50%{box-shadow:0 0 12px var(--accent),0 0 4px var(--accent);}}
+.sp{flex:1;}
+.ic-btn{width:32px;height:32px;border-radius:8px;background:transparent;border:1px solid var(--border);color:var(--text2);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;flex-shrink:0;}
+.ic-btn:hover{background:var(--surface2);color:var(--text);border-color:var(--border2);}
+.ic-btn svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;}
+.tb-user{display:flex;align-items:center;gap:8px;cursor:pointer;padding:4px 8px 4px 4px;border-radius:9px;transition:background .2s;}
+.tb-user:hover{background:var(--surface2);}
+.av{display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;flex-shrink:0;}
+
+/* ═══ APP VIEW ═══ */
+#vApp{flex-direction:row;top:var(--top);}
+
+/* sidebar */
+#sb{width:var(--sidebar);flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;}
+.sb-srch{padding:10px 12px;}
+.sb-srch input{width:100%;padding:7px 10px 7px 32px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:12.5px;outline:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='%235a5f70' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.35-4.35'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:9px center;transition:border-color .2s;}
+.sb-srch input:focus{border-color:var(--accent);}
+.sb-srch input::placeholder{color:var(--text3);}
+.sb-sec{padding:8px 12px 4px;font-size:10px;font-weight:700;color:var(--text3);letter-spacing:1px;text-transform:uppercase;display:flex;align-items:center;justify-content:space-between;}
+.sb-plus{width:18px;height:18px;border-radius:4px;background:transparent;border:1px solid var(--border);color:var(--text3);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px;line-height:1;transition:all .2s;}
+.sb-plus:hover{background:var(--accent);color:#fff;border-color:var(--accent);}
+.sb-scrl{overflow-y:auto;flex:1;padding-bottom:8px;}
+.rr{display:flex;align-items:center;gap:9px;padding:8px 10px;margin:1px 6px;border-radius:9px;cursor:pointer;transition:background .15s;position:relative;}
+.rr:hover{background:var(--surface2);}
+.rr.act{background:rgba(108,99,255,0.16);}
+.rr.act .rr-n{color:var(--accent2);font-weight:600;}
+.rr-ic{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0;position:relative;}
+.rr-ic.dm{border-radius:50%;font-size:12px;font-weight:700;}
+.rr-dot{width:9px;height:9px;border-radius:50%;border:2px solid var(--surface);position:absolute;bottom:-1px;right:-1px;}
+.rr-inf{flex:1;min-width:0;}
+.rr-n{font-size:12.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text);}
+.rr-p{font-size:11px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px;}
+.rr-mt{text-align:right;flex-shrink:0;}
+.rr-t{font-size:10px;color:var(--text3);}
+.rr-b{background:var(--accent);color:#fff;font-size:9.5px;font-weight:700;padding:1px 5px;border-radius:8px;margin-top:3px;display:inline-block;min-width:16px;text-align:center;}
+.sb-prof{display:flex;align-items:center;gap:9px;padding:10px 12px;border-top:1px solid var(--border);flex-shrink:0;cursor:pointer;transition:background .2s;}
+.sb-prof:hover{background:var(--surface2);}
+.sp-inf{flex:1;min-width:0;}
+.sp-n{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.sp-s{font-size:11px;color:var(--green);display:flex;align-items:center;gap:4px;margin-top:1px;}
+.sp-s::before{content:'';display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--green);}
+
+/* chat */
+#cm{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0;}
+.ch{padding:12px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:11px;background:var(--surface);flex-shrink:0;}
+.ch-ic{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+.ch-ic.dm{border-radius:50%;}
+.ch-n{font-size:14.5px;font-weight:600;}
+.ch-s{font-size:11px;color:var(--text2);margin-top:1px;}
+.ch-s.on{color:var(--green);}
+.ch-acts{display:flex;gap:6px;margin-left:auto;}
+.msgs{flex:1;overflow-y:auto;padding:16px 18px;display:flex;flex-direction:column;gap:2px;}
+.d-sep{display:flex;align-items:center;gap:10px;margin:10px 0;}
+.d-sep::before,.d-sep::after{content:'';flex:1;height:1px;background:var(--border);}
+.d-sep span{font-size:11px;color:var(--text3);white-space:nowrap;}
+.sys{text-align:center;font-size:11px;color:var(--text3);margin:8px 0;}
+.mg{display:flex;gap:9px;padding:2px 0;}
+.mg.me{flex-direction:row-reverse;}
+.mg-av{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;align-self:flex-end;}
+.mg-av.ghost{opacity:0;pointer-events:none;}
+.mg-body{max-width:66%;display:flex;flex-direction:column;gap:2px;}
+.mg.me .mg-body{align-items:flex-end;}
+.mg-snd{font-size:11px;color:var(--text2);margin-bottom:3px;padding:0 4px;}
+.mb{padding:9px 13px;border-radius:16px;font-size:13.5px;line-height:1.55;word-break:break-word;}
+.mg:not(.me) .mb{background:var(--surface2);color:var(--text);border-bottom-left-radius:4px;}
+.mg.me .mb{background:linear-gradient(135deg,#6c63ff,#8b7eff);color:#fff;border-bottom-right-radius:4px;}
+.mm{font-size:10px;color:var(--text3);padding:0 4px;display:flex;align-items:center;gap:4px;}
+.mg.me .mm{justify-content:flex-end;}
+.tick{color:var(--accent2);}
+.ty-row{display:flex;gap:9px;padding:4px 0;align-items:flex-end;}
+.ty-bbl{background:var(--surface2);padding:11px 15px;border-radius:16px;border-bottom-left-radius:4px;display:flex;gap:5px;align-items:center;}
+.td{width:6px;height:6px;border-radius:50%;background:var(--text3);animation:tb 1.2s ease-in-out infinite;}
+.td:nth-child(2){animation-delay:.18s;} .td:nth-child(3){animation-delay:.36s;}
+@keyframes tb{0%,60%,100%{transform:translateY(0);}30%{transform:translateY(-5px);}}
+
+/* input */
+.ci{padding:12px 18px;border-top:1px solid var(--border);background:var(--surface);flex-shrink:0;}
+.e-row{display:flex;gap:2px;margin-bottom:7px;}
+.eb{background:none;border:none;font-size:17px;cursor:pointer;padding:3px 5px;border-radius:6px;transition:background .15s;line-height:1;}
+.eb:hover{background:var(--surface2);}
+.i-row{display:flex;align-items:flex-end;gap:8px;background:var(--surface2);border:1px solid var(--border2);border-radius:13px;padding:6px 6px 6px 14px;transition:border-color .2s,box-shadow .2s;}
+.i-row:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--glow);}
+#mi{flex:1;background:transparent;border:none;outline:none;color:var(--text);font-size:13.5px;resize:none;max-height:110px;line-height:1.5;padding:5px 0;}
+#mi::placeholder{color:var(--text3);}
+.s-btn{width:34px;height:34px;border-radius:9px;background:var(--accent);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;flex-shrink:0;box-shadow:0 0 14px var(--glow);}
+.s-btn:hover{background:#7c74ff;transform:scale(1.06);}
+.s-btn:active{transform:scale(0.95);}
+.s-btn svg{width:15px;height:15px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+
+/* empty */
+.emp{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--text3);}
+.emp-ic{font-size:44px;opacity:.3;}
+.emp-t{font-family:'Syne',sans-serif;font-size:18px;font-weight:700;color:var(--text2);}
+.emp-s{font-size:13px;text-align:center;max-width:240px;line-height:1.6;}
+
+/* online panel */
+#op{width:var(--users);flex-shrink:0;background:var(--surface);border-left:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;}
+.op-t{padding:12px 14px 6px;font-size:10px;font-weight:700;color:var(--text3);letter-spacing:1px;text-transform:uppercase;}
+.op-scrl{overflow-y:auto;flex:1;}
+.ou{display:flex;align-items:center;gap:8px;padding:7px 14px;}
+.ou-av{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;position:relative;}
+.ou-d{width:7px;height:7px;border-radius:50%;border:2px solid var(--surface);position:absolute;bottom:-1px;right:-1px;}
+.ou-n{font-size:12px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+
+/* modal */
+.mv{position:fixed;inset:0;background:rgba(0,0,0,0.72);display:none;align-items:center;justify-content:center;z-index:50;backdrop-filter:blur(4px);}
+.mv.on{display:flex;}
+.mb-box{background:var(--surface);border:1px solid var(--border2);border-radius:18px;padding:26px;width:360px;max-width:94vw;animation:su .22s cubic-bezier(.16,1,.3,1);}
+@keyframes su{from{opacity:0;transform:translateY(16px);}to{opacity:1;transform:none;}}
+.mb-box h3{font-family:'Syne',sans-serif;font-size:16px;font-weight:700;margin-bottom:16px;}
+.mf{margin-bottom:12px;}
+.mf label{display:block;font-size:11px;font-weight:700;color:var(--text2);margin-bottom:5px;letter-spacing:0.3px;text-transform:uppercase;}
+.mf input,.mf select,.mf textarea{width:100%;padding:9px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px;outline:none;transition:border-color .2s;}
+.mf input:focus,.mf select:focus,.mf textarea:focus{border-color:var(--accent);}
+.mf select option{background:var(--surface2);}
+.mf textarea{resize:none;height:68px;line-height:1.5;}
+.m-acts{display:flex;gap:9px;margin-top:16px;}
+.m-acts button{flex:1;padding:10px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;border:none;transition:all .2s;}
+.m-pri{background:var(--accent);color:#fff;} .m-pri:hover{background:#7c74ff;}
+.m-sec{background:var(--surface2);color:var(--text2);} .m-sec:hover{background:var(--surface3);color:var(--text);}
+.m-dng{background:rgba(239,68,68,0.12);color:var(--red);border:1px solid rgba(239,68,68,0.25)!important;} .m-dng:hover{background:rgba(239,68,68,0.22);}
+
+/* profile drawer */
+#pd{position:fixed;right:-330px;top:var(--top);bottom:0;width:310px;z-index:30;background:var(--surface);border-left:1px solid var(--border2);display:flex;flex-direction:column;transition:right .3s cubic-bezier(.16,1,.3,1);overflow:hidden;}
+#pd.on{right:0;}
+.pd-h{padding:18px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.pd-h h3{font-family:'Syne',sans-serif;font-size:15px;font-weight:700;}
+.pd-cl{background:none;border:none;color:var(--text2);font-size:18px;cursor:pointer;transition:color .2s;line-height:1;padding:4px;}
+.pd-cl:hover{color:var(--text);}
+.pd-b{padding:20px;flex:1;overflow-y:auto;}
+.pd-avbig{width:72px;height:72px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;color:#fff;margin:0 auto 12px;}
+.pd-nm{text-align:center;font-size:17px;font-weight:600;margin-bottom:3px;}
+.pd-em{text-align:center;font-size:12px;color:var(--text2);margin-bottom:16px;}
+.pd-stat{background:var(--surface2);border-radius:11px;padding:13px 15px;margin-bottom:12px;}
+.pd-row{display:flex;justify-content:space-between;align-items:center;padding:4px 0;}
+.pd-lbl{font-size:12px;color:var(--text2);}
+.pd-val{font-size:12px;font-weight:600;}
+.pd-val.g{color:var(--green);} .pd-val.a{color:var(--amber);}
+.pd-acts{display:flex;flex-direction:column;gap:8px;margin-top:14px;}
+.pd-ab{display:flex;align-items:center;gap:10px;padding:11px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;cursor:pointer;transition:all .2s;color:var(--text);font-size:13px;font-weight:500;}
+.pd-ab:hover{background:var(--surface3);border-color:var(--border2);}
+.pd-ab.dng{color:var(--red);background:rgba(239,68,68,0.07);border-color:rgba(239,68,68,0.2);}
+.pd-ab.dng:hover{background:rgba(239,68,68,0.15);}
+.pd-ab svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0;}
+
+/* notifs */
+#nt{position:fixed;top:60px;right:14px;z-index:200;display:flex;flex-direction:column;gap:8px;pointer-events:none;}
+.nc{background:var(--surface);border:1px solid var(--border2);border-radius:12px;padding:12px 14px;min-width:268px;max-width:316px;box-shadow:0 8px 28px rgba(0,0,0,0.45);display:flex;align-items:flex-start;gap:10px;animation:ns .28s cubic-bezier(.16,1,.3,1);pointer-events:all;transition:opacity .3s,transform .3s;}
+@keyframes ns{from{opacity:0;transform:translateX(22px);}to{opacity:1;transform:none;}}
+.nc-ic{font-size:18px;flex-shrink:0;margin-top:1px;}
+.nc-b{flex:1;min-width:0;}
+.nc-t{font-size:13px;font-weight:600;margin-bottom:2px;}
+.nc-m{font-size:11.5px;color:var(--text2);line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.nc-x{color:var(--text3);cursor:pointer;font-size:13px;transition:color .15s;flex-shrink:0;padding:2px;}
+.nc-x:hover{color:var(--text);}
+
+/* status badge */
+.sbadge{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600;}
+.sb-on{background:rgba(34,197,94,0.12);color:var(--green);}
+.sb-aw{background:rgba(245,158,11,0.12);color:var(--amber);}
+.sb-of{background:rgba(90,95,112,0.14);color:var(--text3);}
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div id="ld">
+  <div class="ld-logo">Future <span>Finders</span></div>
+  <div class="ld-spin"></div>
+  <div class="ld-txt">Initialising…</div>
+</div>
+
+<!-- TOP BAR -->
+<div id="tb">
+  <div class="tb-logo"><div class="tb-pulse"></div>Future Finders</div>
+  <div class="sp"></div>
+  <button class="ic-btn" title="New Room" onclick="UI.modal('room')">
+    <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+  </button>
+  <button class="ic-btn" title="New DM" onclick="UI.modal('dm')">
+    <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+  </button>
+  <div class="tb-user" onclick="UI.togglePD()">
+    <div class="av" id="tb-av" style="width:30px;height:30px;border-radius:50%;font-size:12px;"></div>
+    <span style="font-size:13px;font-weight:500;" id="tb-un"></span>
+  </div>
+  <button class="ic-btn" title="Sign out" onclick="Auth.logout()">
+    <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+  </button>
+</div>
+
+<!-- AUTH VIEW -->
+<div id="vAuth" class="view">
+  <div class="aw">
+    <div class="al">
+      <div class="al-logo">
+        <div class="al-box">FF</div>
+        <div class="al-name">Future <span>Finders</span></div>
+      </div>
+      <div class="al-head">Connect. Collaborate.<br/>Communicate.</div>
+      <div class="al-sub">Real-time messaging built for teams who move fast. Channels, DMs, and notifications — in one place.</div>
+      <div class="al-feats">
+        <div class="al-feat"><div class="al-feat-dot">⚡</div><span class="al-feat-txt">Real-time messaging via Socket event engine</span></div>
+        <div class="al-feat"><div class="al-feat-dot">🔐</div><span class="al-feat-txt">JWT auth with persistent session storage</span></div>
+        <div class="al-feat"><div class="al-feat-dot">💬</div><span class="al-feat-txt">Group rooms + direct messages</span></div>
+        <div class="al-feat"><div class="al-feat-dot">🔔</div><span class="al-feat-txt">Notifications, unread badges, typing indicators</span></div>
+        <div class="al-feat"><div class="al-feat-dot">👥</div><span class="al-feat-txt">Live presence — see who's online now</span></div>
+      </div>
+      <div class="al-dl" onclick="App.downloadApp()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Download App — Coming Soon
+      </div>
+    </div>
+    <div class="ar">
+      <div class="ar-title" id="a-title">Welcome back</div>
+      <div class="ar-sub" id="a-sub">Sign in to your Future Finders account</div>
+      <div class="a-tabs">
+        <button class="a-tab on" id="tab-si" onclick="Auth.tab('si')">Sign in</button>
+        <button class="a-tab" id="tab-rg" onclick="Auth.tab('rg')">Register</button>
+        <button class="a-tab" id="tab-fp" onclick="Auth.tab('fp')">Reset pw</button>
+      </div>
+
+      <!-- SIGN IN -->
+      <div class="a-form on" id="form-si">
+        <div class="g-err" id="si-gerr"></div>
+        <div class="g-ok"  id="si-gok"></div>
+        <div class="f"><label>Email</label>
+          <input type="email" id="si-em" placeholder="you@futurefinders.io" autocomplete="email"/>
+          <div class="f-err" id="si-em-e">Enter a valid email.</div>
+        </div>
+        <div class="f"><label>Password</label>
+          <input type="password" id="si-pw" placeholder="••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter')Auth.login()"/>
+          <div class="f-err" id="si-pw-e">Password required.</div>
+        </div>
+        <button class="a-btn" id="si-btn" onclick="Auth.login()">Sign in →</button>
+        <div class="a-divider"><span>or</span></div>
+        <button class="a-ghost" onclick="Auth.guest()">Continue as Guest</button>
+        <div class="a-switch" style="margin-top:10px;">Forgot password? <a onclick="Auth.tab('fp')">Reset it</a></div>
+        <div class="a-switch" style="margin-top:6px;">No account? <a onclick="Auth.tab('rg')">Register</a></div>
+      </div>
+
+      <!-- REGISTER -->
+      <div class="a-form" id="form-rg">
+        <div class="g-err" id="rg-gerr"></div>
+        <div class="f"><label>Full name</label>
+          <input type="text" id="rg-nm" placeholder="Alex Morgan" autocomplete="name"/>
+          <div class="f-err" id="rg-nm-e">Name required.</div>
+        </div>
+        <div class="f"><label>Email</label>
+          <input type="email" id="rg-em" placeholder="you@futurefinders.io" autocomplete="email"/>
+          <div class="f-err" id="rg-em-e">Enter a valid email.</div>
+        </div>
+        <div class="f"><label>Password</label>
+          <input type="password" id="rg-pw" placeholder="Min. 6 characters" autocomplete="new-password" onkeydown="if(event.key==='Enter')Auth.register()"/>
+          <div class="f-err" id="rg-pw-e">Min. 6 characters.</div>
+        </div>
+        <button class="a-btn" id="rg-btn" onclick="Auth.register()">Create account →</button>
+        <div class="a-switch" style="margin-top:10px;">Already have an account? <a onclick="Auth.tab('si')">Sign in</a></div>
+      </div>
+
+      <!-- FORGOT PW -->
+      <div class="a-form" id="form-fp">
+        <div class="g-err" id="fp-gerr"></div>
+        <div class="g-ok"  id="fp-gok"></div>
+        <div class="f"><label>Email address</label>
+          <input type="email" id="fp-em" placeholder="Registered email" autocomplete="email" onkeydown="if(event.key==='Enter')Auth.resetPw()"/>
+          <div class="f-err" id="fp-em-e">Enter a valid email.</div>
+        </div>
+        <button class="a-btn" id="fp-btn" onclick="Auth.resetPw()">Send reset link →</button>
+        <div class="a-switch" style="margin-top:10px;"><a onclick="Auth.tab('si')">← Back to sign in</a></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- APP VIEW -->
+<div id="vApp" class="view">
+  <!-- Sidebar -->
+  <div id="sb">
+    <div class="sb-srch"><input type="text" placeholder="Search rooms, people…" oninput="UI.filter(this.value)"/></div>
+    <div class="sb-scrl">
+      <div class="sb-sec">Rooms <button class="sb-plus" onclick="UI.modal('room')">+</button></div>
+      <div id="rl"></div>
+      <div class="sb-sec" style="margin-top:6px;">Direct Messages <button class="sb-plus" onclick="UI.modal('dm')">+</button></div>
+      <div id="dl"></div>
+    </div>
+    <div class="sb-prof" onclick="UI.togglePD()">
+      <div class="av" id="sb-av" style="width:32px;height:32px;border-radius:50%;font-size:12px;"></div>
+      <div class="sp-inf">
+        <div class="sp-n" id="sb-un"></div>
+        <div class="sp-s">Online</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chat main -->
+  <div id="cm">
+    <div class="emp" id="emp">
+      <div class="emp-ic">💬</div>
+      <div class="emp-t">Pick a conversation</div>
+      <div class="emp-s">Select a room or DM from the sidebar to start chatting.</div>
+    </div>
+    <div id="cv" style="display:none;flex-direction:column;height:100%;overflow:hidden;">
+      <div class="ch" id="ch">
+        <div class="ch-ic" id="ch-ic"></div>
+        <div><div class="ch-n" id="ch-n"></div><div class="ch-s" id="ch-s"></div></div>
+        <div class="ch-acts">
+          <button class="ic-btn" title="Clear messages" onclick="Chat.clear()">
+            <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+          </button>
+          <button class="ic-btn" title="Leave room" onclick="UI.modal('leave')">
+            <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="msgs" id="msgs"></div>
+      <div class="ci">
+        <div class="e-row">
+          <button class="eb" onclick="UI.emoji('👍')">👍</button>
+          <button class="eb" onclick="UI.emoji('❤️')">❤️</button>
+          <button class="eb" onclick="UI.emoji('😂')">😂</button>
+          <button class="eb" onclick="UI.emoji('🔥')">🔥</button>
+          <button class="eb" onclick="UI.emoji('✅')">✅</button>
+          <button class="eb" onclick="UI.emoji('🚀')">🚀</button>
+          <button class="eb" onclick="UI.emoji('👀')">👀</button>
+          <button class="eb" onclick="UI.emoji('🎉')">🎉</button>
+        </div>
+        <div class="i-row">
+          <textarea id="mi" placeholder="Type a message… (Enter to send)" rows="1"
+            onkeydown="UI.key(event)" oninput="UI.resize(this)"></textarea>
+          <button class="s-btn" onclick="Chat.send()">
+            <svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Online panel -->
+  <div id="op">
+    <div class="op-t">Online now</div>
+    <div class="op-scrl" id="ol"></div>
+  </div>
+</div>
+
+<!-- Profile Drawer -->
+<div id="pd">
+  <div class="pd-h"><h3>My Profile</h3><button class="pd-cl" onclick="UI.togglePD()">✕</button></div>
+  <div class="pd-b" id="pd-b"></div>
+</div>
+
+<!-- Modal -->
+<div class="mv" id="mv" onclick="UI.closeModal(event)">
+  <div class="mb-box"><h3 id="m-t"></h3><div id="m-b"></div><div class="m-acts" id="m-a"></div></div>
+</div>
+
+<!-- Notifications -->
+<div id="nt"></div>
+
+<script>
+'use strict';
+/* ══════════════════════════════════════════════════════════════════
+   IN-BROWSER DATABASE  (localStorage)
+══════════════════════════════════════════════════════════════════ */
+const DB={
+  r(k){try{return JSON.parse(localStorage.getItem('ff_'+k)||'null');}catch{return null;}},
+  w(k,v){localStorage.setItem('ff_'+k,JSON.stringify(v));},
+  users(){return this.r('users')||[];},
+  setUsers(u){this.w('users',u);},
+  user(pred){return this.users().find(pred)||null;},
+  addUser(u){const a=this.users();a.push(u);this.setUsers(a);return u;},
+  patchUser(id,p){const a=this.users();const i=a.findIndex(u=>u.id===id);if(i<0)return null;a[i]={...a[i],...p};this.setUsers(a);return a[i];},
+  rooms(){return this.r('rooms')||[];},
+  setRooms(r){this.w('rooms',r);},
+  room(id){return this.rooms().find(r=>r.id===id)||null;},
+  addRoom(r){const a=this.rooms();a.push(r);this.setRooms(a);return r;},
+  patchRoom(id,p){const a=this.rooms();const i=a.findIndex(r=>r.id===id);if(i<0)return null;a[i]={...a[i],...p};this.setRooms(a);return a[i];},
+  removeRoom(id){this.setRooms(this.rooms().filter(r=>r.id!==id));},
+  msgs(rid){return this.r('m_'+rid)||[];},
+  addMsg(rid,m){const a=this.msgs(rid);a.push(m);this.w('m_'+rid,a);return m;},
+  clearMsgs(rid){this.w('m_'+rid,[]);},
+  sessions(){return this.r('sess')||{};},
+  setSession(t,uid){const s=this.sessions();s[t]=uid;this.w('sess',s);},
+  delSession(t){const s=this.sessions();delete s[t];this.w('sess',s);},
+  resolveToken(t){return this.sessions()[t]||null;},
+};
+
+/* ══ TOKEN ══ */
+const Tok={
+  make(uid){return 'ff_'+btoa(JSON.stringify({u:uid,e:Date.now()+7*864e5,r:Math.random()}));},
+  verify(t){if(!t||!t.startsWith('ff_'))return null;try{const p=JSON.parse(atob(t.slice(3)));return p.e>Date.now()?p.u:null;}catch{return null;}},
+};
+
+/* ══ PASSWORD HASH (FNV-like) ══ */
+function hashPw(pw){let h=2166136261;for(let i=0;i<pw.length;i++)h=(h^pw.charCodeAt(i))*16777619>>>0;return'h'+h.toString(36)+'_'+pw.length;}
+function checkPw(pw,hash){return hashPw(pw)===hash;}
+
+/* ══ EVENT BUS ══ */
+const Bus=new EventTarget();
+function emit(e,d){Bus.dispatchEvent(Object.assign(new Event(e),{data:d}));}
+function on(e,fn){Bus.addEventListener(e,e2=>fn(e2.data));}
+
+/* ══ HELPERS ══ */
+const COLORS=['#6c63ff','#22c55e','#f59e0b','#ef4444','#06b6d4','#ec4899','#8b5cf6','#14b8a6','#f97316'];
+function uid(){return Math.random().toString(36).slice(2)+Date.now().toString(36);}
+function rndColor(){return COLORS[Math.floor(Math.random()*COLORS.length)];}
+function safe(u){return u?{id:u.id,name:u.name,email:u.email,color:u.color,status:u.status,isGuest:u.isGuest,bio:u.bio,createdAt:u.createdAt}:null;}
+function requireAuth(t){return Tok.verify(t);}
+function ok(d){return{ok:true,...d};}
+function er(c,m){return{ok:false,code:c,message:m};}
+function wait(ms){return new Promise(r=>setTimeout(r,ms));}
+function escH(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function inits(n){return(n||'?').split(' ').map(w=>w[0]||'').join('').toUpperCase().slice(0,2)||'?';}
+function relT(ts){const d=Date.now()-ts;if(d<6e4)return'now';if(d<36e5)return Math.floor(d/6e4)+'m';if(d<864e5)return Math.floor(d/36e5)+'h';return Math.floor(d/864e5)+'d';}
+function fmtT(ts){return new Date(ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});}
+function fmtD(ts){const d=new Date(ts),n=new Date();if(d.toDateString()===n.toDateString())return'Today';const y=new Date(n);y.setDate(y.getDate()-1);if(d.toDateString()===y.toDateString())return'Yesterday';return d.toLocaleDateString([],{month:'short',day:'numeric'});}
+function strColor(s){let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h)+s.charCodeAt(i);return COLORS[Math.abs(h)%COLORS.length];}
+
+/* ══════════════════════════════════════════════════════════════════
+   BACKEND API LAYER
+══════════════════════════════════════════════════════════════════ */
+const API={
+  /* AUTH */
+  async register({name,email,password}){
+    await wait(260);
+    if(!name||!email||!password) return er(400,'All fields are required.');
+    if(!/\S+@\S+\.\S+/.test(email)) return er(400,'Enter a valid email address.');
+    if(password.length<6) return er(400,'Password must be at least 6 characters.');
+    if(DB.user(u=>u.email===email.toLowerCase().trim())) return er(409,'An account with this email already exists.');
+    const user=DB.addUser({id:uid(),name:name.trim(),email:email.toLowerCase().trim(),passwordHash:hashPw(password),color:rndColor(),status:'online',isGuest:false,bio:'',createdAt:Date.now()});
+    DB.rooms().filter(r=>r.type==='group'&&r.isDefault).forEach(r=>{if(!r.members.includes(user.id))DB.patchRoom(r.id,{members:[...r.members,user.id]});});
+    const token=Tok.make(user.id);DB.setSession(token,user.id);
+    emit('user:join',safe(user));
+    return ok({token,user:safe(DB.user(u=>u.id===user.id))});
+  },
+  async login({email,password}){
+    await wait(220);
+    if(!email||!password) return er(400,'Email and password are required.');
+    const user=DB.user(u=>u.email===email.toLowerCase().trim());
+    if(!user) return er(401,'No account found with that email.');
+    if(!checkPw(password,user.passwordHash)) return er(401,'Incorrect password.');
+    DB.patchUser(user.id,{status:'online'});
+    const token=Tok.make(user.id);DB.setSession(token,user.id);
+    emit('user:status',{userId:user.id,status:'online'});
+    return ok({token,user:safe(DB.user(u=>u.id===user.id))});
+  },
+  async guestLogin(){
+    await wait(160);
+    const name='Guest '+Math.floor(Math.random()*9000+1000);
+    const user=DB.addUser({id:uid(),name,email:'g_'+uid()+'@ff.local',passwordHash:'',color:rndColor(),status:'online',isGuest:true,bio:'',createdAt:Date.now()});
+    DB.rooms().filter(r=>r.type==='group'&&r.isDefault).forEach(r=>{if(!r.members.includes(user.id))DB.patchRoom(r.id,{members:[...r.members,user.id]});});
+    const token=Tok.make(user.id);DB.setSession(token,user.id);
+    emit('user:join',safe(user));
+    return ok({token,user:safe(user)});
+  },
+  async logout(token){
+    const uid2=Tok.verify(token);
+    if(uid2){DB.patchUser(uid2,{status:'offline'});emit('user:status',{userId:uid2,status:'offline'});}
+    DB.delSession(token);
+    return ok({});
+  },
+  async resetPw({email}){
+    await wait(380);
+    if(!email||!/\S+@\S+\.\S+/.test(email)) return er(400,'Enter a valid email address.');
+    const user=DB.user(u=>u.email===email.toLowerCase().trim());
+    if(!user) return er(404,'No account found with that email address.');
+    DB.patchUser(user.id,{passwordHash:hashPw('reset123')});
+    return ok({message:'Password reset to "reset123". Please sign in and update it.'});
+  },
+  async me(token){
+    const uid2=requireAuth(token);if(!uid2) return er(401,'Invalid or expired session.');
+    const user=DB.user(u=>u.id===uid2);if(!user) return er(404,'User not found.');
+    return ok({user:safe(user)});
+  },
+  /* ROOMS */
+  async getRooms(token){
+    const uid2=requireAuth(token);if(!uid2) return er(401,'Unauthorised.');
+    return ok({rooms:DB.rooms().filter(r=>r.members.includes(uid2))});
+  },
+  async createRoom(token,{name,emoji,description}){
+    await wait(180);
+    const uid2=requireAuth(token);if(!uid2) return er(401,'Unauthorised.');
+    if(!name||!name.trim()) return er(400,'Room name is required.');
+    const clean=name.trim().toLowerCase().replace(/\s+/g,'-').replace(/[^a-z0-9-]/g,'');
+    if(DB.rooms().find(r=>r.name===clean&&r.type==='group')) return er(409,'A room with that name already exists.');
+    const room=DB.addRoom({id:uid(),name:clean,emoji:emoji||'💬',description:description||'',type:'group',members:[uid2],createdBy:uid2,createdAt:Date.now(),isDefault:false});
+    emit('room:new',room);return ok({room});
+  },
+  async joinRoom(token,roomId){
+    const uid2=requireAuth(token);if(!uid2) return er(401,'Unauthorised.');
+    const room=DB.room(roomId);if(!room) return er(404,'Room not found.');
+    if(!room.members.includes(uid2)) DB.patchRoom(roomId,{members:[...room.members,uid2]});
+    emit('room:join',{roomId,userId:uid2});
+    return ok({room:DB.room(roomId)});
+  },
+  async leaveRoom(token,roomId){
+    const uid2=requireAuth(token);if(!uid2) return er(401,'Unauthorised.');
+    const room=DB.room(roomId);if(!room) return er(404,'Room not found.');
+    DB.patchRoom(roomId,{members:room.members.filter(m=>m!==uid2)});
+    emit('room:leave',{roomId,userId:uid2});return ok({});
+  },
+  async getOrCreateDM(token,peerId){
+    await wait(140);
+    const uid2=requireAuth(token);if(!uid2) return er(401,'Unauthorised.');
+    if(uid2===peerId) return er(400,'Cannot DM yourself.');
+    const peer=DB.user(u=>u.id===peerId);if(!peer) return er(404,'User not found.');
+    const ex=DB.rooms().find(r=>r.type==='direct'&&r.members.includes(uid2)&&r.members.includes(peerId));
+    if(ex) return ok({room:ex,created:false});
+    const room=DB.addRoom({id:uid(),type:'direct',members:[uid2,peerId],name:uid2+'_'+peerId,createdAt:Date.now()});
+    emit('dm:new',{room,users:[uid2,peerId]});return ok({room,created:true});
+  },
+  /* MESSAGES */
+  async getMessages(token,roomId){
+    const uid2=requireAuth(token);if(!uid2) return er(401,'Unauthorised.');
+    const room=DB.room(roomId);if(!room) return er(404,'Room not found.');
+    if(!room.members.includes(uid2)) return er(403,'Not a member of this room.');
+    return ok({messages:DB.msgs(roomId).slice(-80)});
+  },
+  async sendMessage(token,roomId,text){
+    const uid2=requireAuth(token);if(!uid2) return er(401,'Unauthorised.');
+    if(!text||!text.trim()) return er(400,'Message cannot be empty.');
+    const room=DB.room(roomId);if(!room) return er(404,'Room not found.');
+    if(!room.members.includes(uid2)) return er(403,'Not a member.');
+    const user=DB.user(u=>u.id===uid2);
+    const msg=DB.addMsg(roomId,{id:uid(),roomId,senderId:uid2,senderName:user?.name||'?',senderColor:user?.color||'#888',text:text.trim(),ts:Date.now()});
+    emit('msg:new',{roomId,msg});
+    setTimeout(()=>Bot.maybeReply(roomId,uid2),1400+Math.random()*2200);
+    return ok({msg});
+  },
+  async clearMessages(token,roomId){
+    const uid2=requireAuth(token);if(!uid2) return er(401,'Unauthorised.');
+    DB.clearMsgs(roomId);emit('room:cleared',roomId);return ok({});
+  },
+  async getUsers(token){
+    if(!requireAuth(token)) return er(401,'Unauthorised.');
+    return ok({users:DB.users().map(safe)});
+  },
+};
+
+/* ══════════════════════════════════════════════════════════════════
+   SEED DATA
+══════════════════════════════════════════════════════════════════ */
+function seed(){
+  if(DB.r('seeded')) return;
+  const cols=['#6c63ff','#22c55e','#f59e0b','#06b6d4','#ec4899'];
+  const us=[
+    {n:'Alex Morgan', e:'alex@demo.com',  pw:'password', st:'online'},
+    {n:'Jordan Lee',  e:'jordan@demo.com',pw:'pass123',  st:'online'},
+    {n:'Sam Rivera',  e:'sam@demo.com',   pw:'pass123',  st:'online'},
+    {n:'Chris Park',  e:'chris@demo.com', pw:'pass123',  st:'away'},
+    {n:'Taylor Kim',  e:'taylor@demo.com',pw:'pass123',  st:'offline'},
+  ];
+  const ids=us.map((u,i)=>{
+    const id='u'+i;
+    DB.addUser({id,name:u.n,email:u.e,passwordHash:hashPw(u.pw),color:cols[i],status:u.st,isGuest:false,bio:'',createdAt:Date.now()-864e5*(5-i)});
+    return id;
+  });
+  const rooms=[
+    {id:'rg',name:'general',   emoji:'🌐',description:'Team-wide announcements',isDefault:true, members:[...ids]},
+    {id:'rd',name:'dev-team',  emoji:'⚙️',description:'Engineering talk',        isDefault:false,members:ids.slice(0,3)},
+    {id:'rs',name:'design',    emoji:'🎨',description:'UI/UX and design',         isDefault:false,members:[ids[0],ids[3],ids[4]]},
+    {id:'rr',name:'random',    emoji:'🎲',description:'Off-topic fun',             isDefault:true, members:[...ids]},
+  ];
+  rooms.forEach(r=>DB.addRoom({...r,type:'group',createdBy:ids[0],createdAt:Date.now()-864e5*4}));
+  const mseeds={
+    rg:[[ids[1],'Hey everyone! Welcome to Future Finders 🎉',Date.now()-864e5*2],[ids[2],'Looks amazing! The dark theme is 🔥',Date.now()-864e5*2+36e5],[ids[0],'Thanks! Real-time Socket engine is live.',Date.now()-864e5+36e5],[ids[3],'Sprint review Friday at 3pm?',Date.now()-36e5*5],[ids[4],'Works for me 🙌',Date.now()-36e5*4]],
+    rd:[[ids[1],'PR #42 ready for review — socket refactor',Date.now()-864e5],[ids[2],'On it! One small nit on line 87.',Date.now()-828e5],[ids[0],'Merged ✅ Great work!',Date.now()-792e5]],
+    rs:[[ids[3],'New component library live in Figma 🎨',Date.now()-864e5*2],[ids[4],'Purple accent is 💜',Date.now()-864e5*2+18e5]],
+    rr:[[ids[2],'Coffee at 10? ☕',Date.now()-72e5],[ids[4],'Always! 😄',Date.now()-70e5]],
+  };
+  Object.entries(mseeds).forEach(([rid,msgs])=>{
+    msgs.forEach(([sid,txt,ts])=>{
+      const u=DB.user(u=>u.id===sid);
+      DB.addMsg(rid,{id:uid(),roomId:rid,senderId:sid,senderName:u?.name||'?',senderColor:u?.color||'#888',text:txt,ts});
+    });
+  });
+  DB.w('seeded',true);
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   SIM BOT
+══════════════════════════════════════════════════════════════════ */
+const Bot={
+  lines:['Got it, thanks! 👍','Sounds good to me.','Let me check and get back to you.','On it! 🚀','Agreed!','Makes total sense.','Can you share more details?','Perfect timing!','Noted ✅','Happy to help!','Great point!','🔥','+1 on that.','Just pushed a fix.'],
+  maybeReply(roomId,senderUserId){
+    if(Math.random()<0.35) return;
+    const room=DB.room(roomId);if(!room) return;
+    const peers=room.members.filter(id=>id!==senderUserId);if(!peers.length) return;
+    const botId=peers[Math.floor(Math.random()*peers.length)];
+    const bot=DB.user(u=>u.id===botId);if(!bot||bot.status==='offline') return;
+    emit('ty:start',{roomId,userId:botId,name:bot.name});
+    const t=1100+Math.random()*1800;
+    setTimeout(()=>{
+      emit('ty:stop',{roomId,userId:botId});
+      const txt=this.lines[Math.floor(Math.random()*this.lines.length)];
+      const msg=DB.addMsg(roomId,{id:uid(),roomId,senderId:botId,senderName:bot.name,senderColor:bot.color,text:txt,ts:Date.now()});
+      emit('msg:new',{roomId,msg});
+    },t);
+  },
+  incoming(curUserId,activeRoom){
+    const rooms=DB.rooms().filter(r=>r.members.includes(curUserId)&&r.id!==activeRoom);
+    if(!rooms.length) return;
+    const room=rooms[Math.floor(Math.random()*rooms.length)];
+    const peers=room.members.filter(id=>id!==curUserId);if(!peers.length) return;
+    const botId=peers[Math.floor(Math.random()*peers.length)];
+    const bot=DB.user(u=>u.id===botId);if(!bot||bot.status==='offline') return;
+    const txts=['Anyone around?','Build passed ✅','Standup in 5!','New ticket dropped 📋','Seen the latest design?','Great PR! 🚀','Quick question when you have a sec.'];
+    const txt=txts[Math.floor(Math.random()*txts.length)];
+    const msg=DB.addMsg(room.id,{id:uid(),roomId:room.id,senderId:botId,senderName:bot.name,senderColor:bot.color,text:txt,ts:Date.now()});
+    emit('msg:new',{roomId:room.id,msg});
+  },
+};
+
+/* ══════════════════════════════════════════════════════════════════
+   APP STATE
+══════════════════════════════════════════════════════════════════ */
+const S={
+  token:null,user:null,activeRoom:null,
+  rooms:[],dms:[],unread:{},typing:{},timer:null,
+};
+
+const App={
+  async init(){
+    seed();
+    const saved=sessionStorage.getItem('ff_t')||localStorage.getItem('ff_tp');
+    if(saved){
+      const r=await API.me(saved);
+      if(r.ok){S.token=saved;S.user=r.user;await App.enter();return;}
+      sessionStorage.removeItem('ff_t');localStorage.removeItem('ff_tp');
+    }
+    UI.view('auth');
+    App.hideLd();
+  },
+  async enter(){
+    UI.view('app');
+    UI.setUser();
+    await App.loadRooms();
+    UI.sidebar();
+    UI.online();
+    App.events();
+    App.startBot();
+    App.hideLd();
+    UI.notif('✅','Signed in','Welcome back, '+S.user.name+'!');
+  },
+  async loadRooms(){
+    const r=await API.getRooms(S.token);
+    if(!r.ok) return;
+    S.rooms=r.rooms.filter(r=>r.type==='group');
+    S.dms=r.rooms.filter(r=>r.type==='direct');
+  },
+  events(){
+    on('msg:new',({roomId,msg})=>{
+      if(roomId===S.activeRoom){UI.appendMsg(msg);}
+      else{S.unread[roomId]=(S.unread[roomId]||0)+1;const rm=DB.room(roomId);const lbl=rm?(rm.type==='direct'?msg.senderName:'#'+rm.name):'?';UI.notif('💬',lbl,msg.text.slice(0,55));UI.sidebar();}
+    });
+    on('ty:start',({roomId,userId,name})=>{if(roomId!==S.activeRoom||userId===S.user?.id)return;if(!S.typing[roomId])S.typing[roomId]={};S.typing[roomId][userId]=name;UI.showTyping(roomId);});
+    on('ty:stop',({roomId,userId})=>{if(S.typing[roomId])delete S.typing[roomId][userId];if(!Object.keys(S.typing[roomId]||{}).length)UI.hideTyping();});
+    on('room:cleared',id=>{if(id===S.activeRoom)UI.renderMsgs();});
+    on('user:status',({userId,status})=>{DB.patchUser(userId,{status});UI.online();UI.sidebar();});
+    on('room:new',async()=>{await App.loadRooms();UI.sidebar();});
+    on('dm:new',async()=>{await App.loadRooms();UI.sidebar();});
+  },
+  startBot(){
+    clearInterval(S.timer);
+    S.timer=setInterval(()=>{if(S.user)Bot.incoming(S.user.id,S.activeRoom);},16000+Math.random()*14000);
+  },
+  hideLd(){
+    const l=document.getElementById('ld');
+    l.style.opacity='0';setTimeout(()=>l.style.display='none',420);
+  },
+  downloadApp(){UI.notif('📱','Download App','iOS & Android apps coming soon!');},
+};
+
+/* ══════════════════════════════════════════════════════════════════
+   AUTH CONTROLLER  — with working redirect logic
+══════════════════════════════════════════════════════════════════ */
+const Auth={
+  tab(t){
+    ['si','rg','fp'].forEach(x=>{
+      document.getElementById('tab-'+x).classList.toggle('on',x===t);
+      document.getElementById('form-'+x).classList.toggle('on',x===t);
+    });
+    const titles={si:['Welcome back','Sign in to your Future Finders account'],rg:['Create account','Join Future Finders — it\'s free'],fp:['Reset password','We\'ll help you get back in']};
+    document.getElementById('a-title').textContent=titles[t][0];
+    document.getElementById('a-sub').textContent=titles[t][1];
+  },
+  async login(){
+    const em=gv('si-em'),pw=gv('si-pw');
+    hideAll(['si-em-e','si-pw-e','si-gerr','si-gok']);
+    let v=true;
+    if(!em||!/\S+@\S+\.\S+/.test(em)){show('si-em-e');v=false;}
+    if(!pw){show('si-pw-e');v=false;}
+    if(!v) return;
+    setBtnLoading('si-btn',true,'Signing in…');
+    const res=await API.login({email:em,password:pw});
+    setBtnLoading('si-btn',false,'Sign in →');
+    if(!res.ok){gErr('si-gerr',res.message);return;}
+    // ── REDIRECT: save token & go to app ──
+    S.token=res.token;S.user=res.user;
+    sessionStorage.setItem('ff_t',res.token);
+    localStorage.setItem('ff_tp',res.token);
+    await App.enter();
+  },
+  async register(){
+    const nm=gv('rg-nm'),em=gv('rg-em'),pw=gv('rg-pw');
+    hideAll(['rg-nm-e','rg-em-e','rg-pw-e','rg-gerr']);
+    let v=true;
+    if(!nm){show('rg-nm-e');v=false;}
+    if(!em||!/\S+@\S+\.\S+/.test(em)){show('rg-em-e');v=false;}
+    if(!pw||pw.length<6){show('rg-pw-e');v=false;}
+    if(!v) return;
+    setBtnLoading('rg-btn',true,'Creating account…');
+    const res=await API.register({name:nm,email:em,password:pw});
+    setBtnLoading('rg-btn',false,'Create account →');
+    if(!res.ok){gErr('rg-gerr',res.message);return;}
+    // ── REDIRECT: auto-login after registration ──
+    S.token=res.token;S.user=res.user;
+    sessionStorage.setItem('ff_t',res.token);
+    localStorage.setItem('ff_tp',res.token);
+    await App.enter();
+  },
+  async guest(){
+    setBtnLoading('si-btn',true,'Joining…');
+    const res=await API.guestLogin();
+    setBtnLoading('si-btn',false,'Sign in →');
+    if(!res.ok){gErr('si-gerr',res.message);return;}
+    // ── REDIRECT: guest → app ──
+    S.token=res.token;S.user=res.user;
+    sessionStorage.setItem('ff_t',res.token);
+    await App.enter();
+  },
+  async resetPw(){
+    const em=gv('fp-em');
+    hideAll(['fp-em-e','fp-gerr','fp-gok']);
+    if(!em||!/\S+@\S+\.\S+/.test(em)){show('fp-em-e');return;}
+    setBtnLoading('fp-btn',true,'Sending…');
+    const res=await API.resetPw({email:em});
+    setBtnLoading('fp-btn',false,'Send reset link →');
+    if(!res.ok){gErr('fp-gerr',res.message);return;}
+    gOk('fp-gok',res.message);
+    // ── REDIRECT: after 3s go back to sign in ──
+    setTimeout(()=>Auth.tab('si'),3200);
+  },
+  async logout(){
+    clearInterval(S.timer);
+    await API.logout(S.token);
+    sessionStorage.removeItem('ff_t');localStorage.removeItem('ff_tp');
+    S.token=null;S.user=null;S.activeRoom=null;S.rooms=[];S.dms=[];S.unread={};S.typing={};
+    // ── REDIRECT: app → auth ──
+    UI.view('auth');
+    Auth.tab('si');
+    document.getElementById('si-em').value='';
+    document.getElementById('si-pw').value='';
+    UI.notif('👋','Signed out','See you next time!');
+  },
+};
+
+/* ══════════════════════════════════════════════════════════════════
+   CHAT CONTROLLER
+══════════════════════════════════════════════════════════════════ */
+const Chat={
+  async open(id){
+    S.activeRoom=id;
+    delete S.unread[id];
+    UI.sidebar();
+    const room=DB.room(id);
+    if(!room){UI.notif('⚠️','Error','Room not found.');return;}
+    const isDM=room.type==='direct';
+    const peer=isDM?DB.user(u=>u.id!==S.user.id&&room.members.includes(u.id)):null;
+    const icon=document.getElementById('ch-ic');
+    const chn=document.getElementById('ch-n');
+    const chs=document.getElementById('ch-s');
+    if(isDM&&peer){
+      icon.className='ch-ic dm';
+      icon.style.cssText=`background:${peer.color}22;color:${peer.color};font-size:13px;font-weight:700;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;`;
+      icon.textContent=inits(peer.name);
+      chn.textContent=peer.name;
+      chs.className='ch-s'+(peer.status==='online'?' on':'');
+      chs.textContent=peer.status==='online'?'Active now':peer.status==='away'?'Away':'Offline';
+    } else {
+      icon.className='ch-ic';icon.style.cssText='font-size:22px;';
+      icon.textContent=room.emoji||'💬';
+      chn.textContent='#'+room.name;
+      chs.className='ch-s';
+      chs.textContent=room.members.length+' members'+(room.description?' · '+room.description:'');
+    }
+    document.getElementById('emp').style.display='none';
+    const cv=document.getElementById('cv');cv.style.display='flex';
+    await UI.renderMsgs();
+    document.getElementById('mi').focus();
+  },
+  async send(){
+    const inp=document.getElementById('mi');
+    const txt=inp.value.trim();
+    if(!txt||!S.activeRoom) return;
+    inp.value='';inp.style.height='auto';
+    const res=await API.sendMessage(S.token,S.activeRoom,txt);
+    if(!res.ok) UI.notif('⚠️','Error',res.message);
+  },
+  async clear(){
+    if(!S.activeRoom) return;
+    await API.clearMessages(S.token,S.activeRoom);
+    UI.renderMsgs();
+  },
+};
+
+/* ══════════════════════════════════════════════════════════════════
+   UI CONTROLLER
+══════════════════════════════════════════════════════════════════ */
+const UI={
+  view(name){
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('on'));
+    const tb=document.getElementById('tb');
+    if(name==='app'){document.getElementById('vApp').classList.add('on');tb.classList.add('on');}
+    else{document.getElementById('vAuth').classList.add('on');tb.classList.remove('on');}
+  },
+  setUser(){
+    const u=S.user;
+    ['tb-av','sb-av'].forEach(id=>{const el=document.getElementById(id);if(el){el.textContent=inits(u.name);el.style.background=u.color;}});
+    document.getElementById('tb-un').textContent=u.name;
+    document.getElementById('sb-un').textContent=u.name;
+  },
+  sidebar(){this.rooms();this.dms();},
+  rooms(f=''){
+    const el=document.getElementById('rl');
+    const rooms=S.rooms.filter(r=>r.name.includes(f));
+    el.innerHTML=rooms.map(r=>{
+      const msgs=DB.msgs(r.id);const last=msgs[msgs.length-1];const b=S.unread[r.id];
+      return`<div class="rr${S.activeRoom===r.id?' act':''}" onclick="Chat.open('${r.id}')">
+        <div class="rr-ic" style="background:${strColor(r.name)}18;font-size:18px;">${r.emoji||'💬'}</div>
+        <div class="rr-inf"><div class="rr-n"># ${escH(r.name)}</div><div class="rr-p">${last?escH(last.text.slice(0,36)):'No messages yet'}</div></div>
+        <div class="rr-mt"><div class="rr-t">${last?relT(last.ts):''}</div>${b?`<div class="rr-b">${b}</div>`:''}</div>
+      </div>`;
+    }).join('');
+  },
+  dms(f=''){
+    const el=document.getElementById('dl');
+    el.innerHTML=S.dms.map(d=>{
+      const peer=DB.user(u=>u.id!==S.user.id&&d.members.includes(u.id));
+      if(!peer) return'';
+      if(f&&!peer.name.toLowerCase().includes(f)) return'';
+      const msgs=DB.msgs(d.id);const last=msgs[msgs.length-1];const b=S.unread[d.id];
+      const on=peer.status==='online';const aw=peer.status==='away';
+      return`<div class="rr${S.activeRoom===d.id?' act':''}" onclick="Chat.open('${d.id}')">
+        <div class="rr-ic dm" style="background:${peer.color}22;color:${peer.color};">
+          ${inits(peer.name)}
+          <div class="rr-dot" style="background:${on?'var(--green)':aw?'var(--amber)':'var(--text3)'}"></div>
+        </div>
+        <div class="rr-inf"><div class="rr-n">${escH(peer.name)}</div><div class="rr-p">${last?escH(last.text.slice(0,36)):'Start a conversation'}</div></div>
+        <div class="rr-mt"><div class="rr-t">${last?relT(last.ts):''}</div>${b?`<div class="rr-b">${b}</div>`:''}</div>
+      </div>`;
+    }).join('');
+  },
+  filter(v){const f=v.toLowerCase();this.rooms(f);this.dms(f);},
+  async renderMsgs(){
+    const el=document.getElementById('msgs');el.innerHTML='';
+    if(!S.activeRoom) return;
+    const res=await API.getMessages(S.token,S.activeRoom);
+    if(!res.ok){el.innerHTML=`<div class="sys">Error: ${escH(res.message)}</div>`;return;}
+    const msgs=res.messages;
+    if(!msgs.length){el.innerHTML='<div class="sys" style="margin-top:40px;">No messages yet — say hello! 👋</div>';return;}
+    let lastD='',lastS='',html='';
+    msgs.forEach(m=>{
+      const ds=fmtD(m.ts);
+      if(ds!==lastD){html+=`<div class="d-sep"><span>${ds}</span></div>`;lastD=ds;lastS='';}
+      const isMe=m.senderId===S.user.id;
+      const show=m.senderId!==lastS;lastS=m.senderId;
+      html+=msgHTML(m,isMe,show);
+    });
+    el.innerHTML=html;el.scrollTop=el.scrollHeight;
+  },
+  appendMsg(msg){
+    const el=document.getElementById('msgs');
+    const sys=el.querySelector('.sys');if(sys)sys.remove();
+    this.hideTyping();
+    const isMe=msg.senderId===S.user.id;
+    const div=document.createElement('div');
+    div.innerHTML=msgHTML(msg,isMe,true);
+    while(div.firstChild)el.appendChild(div.firstChild);
+    el.scrollTop=el.scrollHeight;
+    this.sidebar();
+  },
+  showTyping(roomId){
+    if(roomId!==S.activeRoom) return;
+    this.hideTyping();
+    const el=document.getElementById('msgs');
+    const names=Object.values(S.typing[roomId]||{});if(!names.length) return;
+    const d=document.createElement('div');d.id='ty';d.className='ty-row';
+    d.innerHTML=`<div style="width:28px;height:28px;border-radius:50%;background:var(--surface3);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--text2);">···</div>
+      <div class="ty-bbl"><div class="td"></div><div class="td"></div><div class="td"></div></div>
+      <span style="font-size:11px;color:var(--text3);margin-left:4px;">${escH(names[0])} is typing…</span>`;
+    el.appendChild(d);el.scrollTop=el.scrollHeight;
+  },
+  hideTyping(){const t=document.getElementById('ty');if(t)t.remove();},
+  online(){
+    const el=document.getElementById('ol');
+    el.innerHTML=DB.users().filter(u=>u.status!=='offline').map(u=>`
+      <div class="ou">
+        <div class="ou-av" style="background:${u.color}22;color:${u.color};">
+          ${inits(u.name)}
+          <div class="ou-d" style="background:${u.status==='online'?'var(--green)':u.status==='away'?'var(--amber)':'var(--text3)'}"></div>
+        </div>
+        <span class="ou-n">${escH(u.name.split(' ')[0])}</span>
+      </div>`).join('');
+  },
+  modal(mode){
+    const veil=document.getElementById('mv');
+    const mt=document.getElementById('m-t');
+    const mb=document.getElementById('m-b');
+    const ma=document.getElementById('m-a');
+    if(mode==='room'){
+      mt.textContent='Create a room';
+      mb.innerHTML=`<div class="mf"><label>Room name</label><input type="text" id="m-rn" placeholder="e.g. backend-team" oninput="this.value=this.value.toLowerCase().replace(/[^a-z0-9-]/g,'-')"/></div>
+        <div class="mf"><label>Emoji icon</label><input type="text" id="m-re" placeholder="💬" maxlength="2" value="💬"/></div>
+        <div class="mf"><label>Description (optional)</label><textarea id="m-rd" placeholder="What is this room for?"></textarea></div>`;
+      ma.innerHTML=`<button class="m-sec" onclick="UI.closeModal()">Cancel</button><button class="m-pri" onclick="UI.doRoom()">Create room</button>`;
+    } else if(mode==='dm'){
+      const others=DB.users().filter(u=>u.id!==S.user.id);
+      mt.textContent='New Direct Message';
+      mb.innerHTML=`<div class="mf"><label>Select person</label><select id="m-du">
+        ${others.map(u=>`<option value="${u.id}">${escH(u.name)} (${u.status})</option>`).join('')}
+      </select></div>`;
+      ma.innerHTML=`<button class="m-sec" onclick="UI.closeModal()">Cancel</button><button class="m-pri" onclick="UI.doDM()">Open DM</button>`;
+    } else if(mode==='leave'){
+      const room=DB.room(S.activeRoom);
+      if(!room||room.type==='direct'){return;}
+      mt.textContent='Leave #'+room.name;
+      mb.innerHTML=`<p style="font-size:13px;color:var(--text2);line-height:1.6;">Are you sure? You can rejoin anytime.</p>`;
+      ma.innerHTML=`<button class="m-sec" onclick="UI.closeModal()">Cancel</button><button class="m-dng" onclick="UI.doLeave()">Leave room</button>`;
+    }
+    veil.classList.add('on');
+    setTimeout(()=>{const f=mb.querySelector('input,select,textarea');if(f)f.focus();},80);
+  },
+  closeModal(e){if(e&&e.target!==document.getElementById('mv'))return;document.getElementById('mv').classList.remove('on');},
+  async doRoom(){
+    const name=document.getElementById('m-rn')?.value.trim();
+    const emoji=document.getElementById('m-re')?.value.trim()||'💬';
+    const desc=document.getElementById('m-rd')?.value.trim()||'';
+    if(!name){this.notif('⚠️','Error','Room name is required.');return;}
+    const r=await API.createRoom(S.token,{name,emoji,description:desc});
+    if(!r.ok){this.notif('⚠️','Error',r.message);return;}
+    await API.joinRoom(S.token,r.room.id);
+    await App.loadRooms();this.sidebar();
+    document.getElementById('mv').classList.remove('on');
+    this.notif('✅','Room created','#'+r.room.name+' is ready!');
+    Chat.open(r.room.id);
+  },
+  async doDM(){
+    const pid=document.getElementById('m-du')?.value;if(!pid) return;
+    const r=await API.getOrCreateDM(S.token,pid);
+    if(!r.ok){this.notif('⚠️','Error',r.message);return;}
+    if(!S.dms.find(d=>d.id===r.room.id)) S.dms.push(r.room);
+    this.sidebar();document.getElementById('mv').classList.remove('on');
+    Chat.open(r.room.id);
+  },
+  async doLeave(){
+    const r=await API.leaveRoom(S.token,S.activeRoom);
+    document.getElementById('mv').classList.remove('on');
+    if(!r.ok){this.notif('⚠️','Error',r.message);return;}
+    await App.loadRooms();S.activeRoom=null;
+    document.getElementById('cv').style.display='none';
+    document.getElementById('emp').style.display='flex';
+    this.sidebar();this.notif('👋','Left room','You have left the room.');
+  },
+  togglePD(){
+    const d=document.getElementById('pd');
+    const open=d.classList.toggle('on');
+    if(open) this.renderPD();
+  },
+  renderPD(){
+    const u=S.user;
+    const msgCnt=DB.rooms().filter(r=>r.members.includes(u.id)).reduce((a,r)=>a+DB.msgs(r.id).filter(m=>m.senderId===u.id).length,0);
+    document.getElementById('pd-b').innerHTML=`
+      <div class="pd-avbig" style="background:${u.color};">${inits(u.name)}</div>
+      <div class="pd-nm">${escH(u.name)}</div>
+      <div class="pd-em">${escH(u.email)}</div>
+      <div style="display:flex;justify-content:center;margin-bottom:16px;">
+        <span class="sbadge sb-${u.status==='online'?'on':u.status==='away'?'aw':'of'}">${u.status}</span>
+      </div>
+      <div class="pd-stat">
+        <div class="pd-row"><span class="pd-lbl">Member since</span><span class="pd-val">${new Date(u.createdAt||Date.now()).toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'})}</span></div>
+        <div class="pd-row"><span class="pd-lbl">Messages sent</span><span class="pd-val g">${msgCnt}</span></div>
+        <div class="pd-row"><span class="pd-lbl">Rooms joined</span><span class="pd-val">${S.rooms.length}</span></div>
+        <div class="pd-row"><span class="pd-lbl">Account type</span><span class="pd-val ${u.isGuest?'a':''}">${u.isGuest?'Guest':'Member'}</span></div>
+      </div>
+      <div class="pd-acts">
+        <div class="pd-ab" onclick="UI.setStatus('online')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>Set Online</div>
+        <div class="pd-ab" onclick="UI.setStatus('away')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>Set Away</div>
+        <div class="pd-ab dng" onclick="Auth.logout()"><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>Sign out</div>
+      </div>`;
+  },
+  setStatus(st){
+    DB.patchUser(S.user.id,{status:st});S.user.status=st;
+    emit('user:status',{userId:S.user.id,status:st});
+    this.renderPD();this.online();
+    document.getElementById('pd').classList.remove('on');
+    this.notif('✅','Status updated','You are now '+st+'.');
+  },
+  notif(ico,title,msg){
+    const c=document.getElementById('nt');
+    const n=document.createElement('div');n.className='nc';
+    n.innerHTML=`<div class="nc-ic">${ico}</div>
+      <div class="nc-b"><div class="nc-t">${escH(title)}</div><div class="nc-m">${escH(msg)}</div></div>
+      <span class="nc-x" onclick="this.parentElement.remove()">✕</span>`;
+    c.appendChild(n);
+    setTimeout(()=>{n.style.opacity='0';n.style.transform='translateX(22px)';setTimeout(()=>n.remove(),320);},4500);
+  },
+  key(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();Chat.send();}},
+  resize(el){el.style.height='auto';el.style.height=Math.min(el.scrollHeight,110)+'px';},
+  emoji(e){const i=document.getElementById('mi');i.value+=e;i.focus();this.resize(i);},
+};
+
+/* ── Render message ── */
+function msgHTML(m,isMe,showSender){
+  return`<div class="mg${isMe?' me':''}">
+    <div class="mg-av${showSender?'':' ghost'}" style="background:${m.senderColor}22;color:${m.senderColor};">${showSender?inits(m.senderName):''}</div>
+    <div class="mg-body">
+      ${showSender&&!isMe?`<div class="mg-snd">${escH(m.senderName)}</div>`:''}
+      <div class="mb">${escH(m.text)}</div>
+      <div class="mm">${fmtT(m.ts)}${isMe?'<span class="tick">✓✓</span>':''}</div>
+    </div>
+  </div>`;
+}
+
+/* ── Form helpers ── */
+function gv(id){return document.getElementById(id)?.value||'';}
+function show(id){const e=document.getElementById(id);if(e)e.style.display='block';}
+function hideAll(ids){ids.forEach(id=>{const e=document.getElementById(id);if(e)e.style.display='none';});}
+function gErr(id,m){const e=document.getElementById(id);if(e){e.textContent=m;e.style.display='block';}}
+function gOk(id,m){const e=document.getElementById(id);if(e){e.textContent=m;e.style.display='block';}}
+function setBtnLoading(id,on,txt){const b=document.getElementById(id);if(!b)return;b.disabled=on;if(txt)b.textContent=txt;}
+
+/* ══ BOOT ══ */
+document.addEventListener('DOMContentLoaded',()=>App.init());
+</script>
+</body>
+</html>
